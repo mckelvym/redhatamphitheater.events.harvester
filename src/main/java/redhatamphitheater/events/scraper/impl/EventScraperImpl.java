@@ -14,6 +14,7 @@ import redhatamphitheater.events.config.ScraperConfiguration;
 import redhatamphitheater.events.domain.EventItem;
 import redhatamphitheater.events.parser.EventParser;
 import redhatamphitheater.events.scraper.EventScraper;
+import redhatamphitheater.events.scraper.ScrapeException;
 import redhatamphitheater.events.webdriver.PageLoader;
 
 /**
@@ -114,6 +115,9 @@ public record EventScraperImpl(ScraperConfiguration config, PageLoader pageLoade
             // Phase 1: Discover all event URLs
             final List<String> allEventLinks = discoverEventUrls();
             LOG.info("Phase 1 complete: Discovered {} event links", allEventLinks.size());
+            if (allEventLinks.isEmpty()) {
+                LOG.warn("No event links discovered; check the page and its selectors");
+            }
 
             // Phase 2: Filter out already-processed events
             final List<String> newEventLinks = filterNewUrls(allEventLinks, existingGuids);
@@ -121,12 +125,15 @@ public record EventScraperImpl(ScraperConfiguration config, PageLoader pageLoade
 
             // Phase 3: Parse events from individual pages
             List<EventItem> events = parseEvents(newEventLinks);
+            if (events.isEmpty() && !newEventLinks.isEmpty()) {
+                throw new IllegalStateException(
+                    "None of the " + newEventLinks.size() + " new events could be parsed");
+            }
             LOG.info("Phase 3 complete: Parsed {} events", events.size());
 
             return events;
         } catch (Exception e) {
-            LOG.error("Unable to parse events", e);
-            return List.of();
+            throw new ScrapeException("Unable to parse events", e);
         }
     }
 }

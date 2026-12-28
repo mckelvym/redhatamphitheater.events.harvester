@@ -85,7 +85,7 @@ public final class EventsHarvesterApplication {
             LOG.info("Total events in feed: {}", existingGuids.size() + newEvents.size());
 
         } catch (Exception e) {
-            LOG.error("Fatal error during harvesting: {}", e.getMessage(), e);
+            LOG.error("Harvesting FAILED: {}", e.getMessage(), e);
             System.exit(1);
         }
     }
